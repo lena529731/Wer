@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title> Serce </title>
+<style>
+  body { margin:0; background:black; overflow:hidden; }
+  canvas { display:block; width:100vw; height:100vh; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let cw = canvas.width = window.innerWidth;
+let ch = canvas.height = window.innerHeight;
+window.addEventListener('resize',()=>{cw=canvas.width=window.innerWidth; ch=canvas.height=window.innerHeight;});
+
+const centerX = cw/2;
+const centerY = ch/2;
+const baseScale = 20;
+
+
+function heartX(t){ return 15*Math.sin(t)**3; }
+function heartY(t){ return 12*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t); }
+
+
+let contourProgress = 0;
+const contourStep = 2;
+let contourDone = false;
+const contourPoints = [];
+
+
+let innerHearts = [];
+let lastHeartTime = 0;
+const heartInterval = 1000; 
+
+
+const text = "I love you";
+let displayedText = "";
+let lastLetterTime = 0;
+const letterInterval = 200; 
+
+function drawContourStep(){
+    if(contourProgress <= 360){
+        const rad = contourProgress * Math.PI/180;
+        const x = heartX(rad)*baseScale + centerX;
+        const y = -heartY(rad)*baseScale + centerY;
+        contourPoints.push({x,y});
+        contourProgress += contourStep;
+    } else {
+        contourDone = true;
+    }
+
+    ctx.strokeStyle = "red";
+    ctx.lineWidth = 4;
+    ctx.fillStyle = "black";
+    ctx.beginPath();
+    if(contourPoints.length>0){
+        ctx.moveTo(contourPoints[0].x, contourPoints[0].y);
+        for(let i=1;i<contourPoints.length;i++){
+            ctx.lineTo(contourPoints[i].x, contourPoints[i].y);
+        }
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+}
+
+
+function createInnerHeart(){
+    innerHearts.push({ scale: 0.05, growth: 0.012, alive: true });
+}
+
+function drawHeartShape(scale){
+    ctx.strokeStyle = "red";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(let i=0;i<=360;i++){
+        const rad = i*Math.PI/180;
+        const x = heartX(rad)*baseScale*scale + centerX;
+        const y = -heartY(rad)*baseScale*scale + centerY;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+}
+
+
+function drawText(timestamp){
+    if(!contourDone) return;
+    if(displayedText.length < text.length){
+        if(timestamp - lastLetterTime > letterInterval){
+            displayedText += text[displayedText.length];
+            lastLetterTime = timestamp;
+        }
+    }
+
+    ctx.save();
+    ctx.font = "60px cursive";
+    ctx.fillStyle = "red";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    
+    for(let i=0;i<displayedText.length;i++){
+        const char = displayedText[i];
+        const x = centerX - ctx.measureText(displayedText).width/2 + ctx.measureText(displayedText.slice(0,i)).width;
+        const y = centerY;
+        ctx.fillText(char, x, y);
+    }
+    ctx.restore();
+}
+
+
+function animate(timestamp){
+    ctx.clearRect(0,0,cw,ch);
+
+    drawContourStep();
+
+    if(contourDone){
+        if(timestamp - lastHeartTime > heartInterval){
+            createInnerHeart();
+            lastHeartTime = timestamp;
+        }
+    }
+
+    innerHearts.forEach(h=>{
+        if(!h.alive) return;
+        h.scale += h.growth;
+        drawHeartShape(h.scale);
+        if(h.scale >= 1) h.alive = false;
+    });
+
+    innerHearts = innerHearts.filter(h => h.alive);
+
+    drawText(timestamp);
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
